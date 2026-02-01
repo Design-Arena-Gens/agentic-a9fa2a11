@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String              @id @default(cuid())
+  name              String
+  email             String              @unique
+  phone             String?             @unique
+  passwordHash      String
+  role              String              @default("TECHNICIAN")
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  inspections       InspectionLog[]     @relation("InspectionTechnician")
+  extinguisherScans Extinguisher[]      @relation("ExtinguisherScanner")
+  sessions          Session[]
+  accounts          Account[]
+}
+
+model Extinguisher {
+  serialNumber            String              @id
+  qrCodeId                String?
+  type                    String
+  capacity                String
+  manufacturingYear       Int
+  expiryYear              Int
+  customerName            String
+  siteName                String
+  buildingName            String
+  floor                   String
+  locationDescription     String
+  gpsLatitude             Float?
+  gpsLongitude            Float?
+  installationDate        DateTime?
+  lastInspectionDate      DateTime?
+  nextInspectionDueDate   DateTime?
+  refillDueDate           DateTime?
+  status                  String              @default("OK")
+  inspectionResult        String              @default("PASS")
+  scannedByUserId         String?
+  scannedBy               User?               @relation("ExtinguisherScanner", fields: [scannedByUserId], references: [id])
+  scanDateTime            DateTime?
+  remarks                 String?
+  photoUrl                String?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  inspectionLogs          InspectionLog[]
+}
+
+model InspectionLog {
+  id                  String              @id @default(cuid())
+  extinguisherSerial  String
+  extinguisher        Extinguisher        @relation(fields: [extinguisherSerial], references: [serialNumber])
+  inspectedByUserId   String?
+  technician          User?               @relation("InspectionTechnician", fields: [inspectedByUserId], references: [id])
+  inspectedByName     String
+  status              String
+  result              String
+  remarks             String?
+  photoUrl            String?
+  gpsLatitude         Float?
+  gpsLongitude        Float?
+  inspectedAt         DateTime            @default(now())
+  createdAt           DateTime            @default(now())
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
